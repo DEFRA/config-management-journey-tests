@@ -1,38 +1,19 @@
-import { defineConfig } from 'eslint/config'
 import js from '@eslint/js'
 import globals from 'globals'
-import eslintPluginPrettier from 'eslint-plugin-prettier'
-import eslintConfigPrettier from 'eslint-config-prettier/flat'
-import { configs as wdioConfig } from 'eslint-plugin-wdio'
+import { defineConfig } from 'eslint/config'
 
 export default defineConfig([
   {
-    ignores: ['allure-results/', 'allure-report/', 'docker/']
-  },
-
-  js.configs.recommended,
-
-  wdioConfig['flat/recommended'],
-
-  {
-    files: ['**/*.js'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: {
-        ...globals.node,
-        ...globals.mocha
-      }
-    },
-    plugins: {
-      prettier: eslintPluginPrettier
-    },
-    rules: {
-      'prettier/prettier': 'error',
-      'no-console': 'error',
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }]
-    }
-  },
-
-  eslintConfigPrettier
+    files: ['**/*.{js,mjs,cjs}'],
+    plugins: { js },
+    extends: ['js/recommended'],
+    languageOptions: { globals: { ...globals.node } },
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/allure-results/**',
+      '**/allure-report/**',
+      '**/docker/**'
+    ]
+  }
 ])

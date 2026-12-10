@@ -1,15 +1,257 @@
 name: Run Journey Tests on GitHub
 
 permissions:
+  id-token: write
+  contents: write
   checks: write
   pull-requests: write
 
 on:
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Choose test suite'
+        type: choice
+        required: false
+        default: ''
+        options:
+          - ''
+          - '@api'
+          - '@ui'
+      tag:
+        description: 'Choose test group'
+        type: choice
+        required: false
+        default: ''
+        options:
+          - ''
+          - '@smoke'
+          - '@e2e'
+      branch-set:
+        description: 'Which branch to test (branch names must match across all repos)'
+        type: string
+        required: false
+        default: main
   workflow_call:
+    inputs:
+      test:
+        required: false
+        type: string
+        default: ''
+      tag:
+        required: false
+        type: string
+        default: ''
+      branch-set:
+        description: 'Which branch to test (branch names must match across all repos)'
+        type: string
+        required: false
+        default: main
+      image-version:
+        description: 'Published config-management-journey-tests image to run; builds from source when empty'
+        required: false
+        type: string
+        default: ''
 jobs:
-  build:
+  journey-tests:
     name: Run Journey Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: DEFRA/cdp-node-journey-test-suite-template/run-journey-tests@main
+      - name: Checkout grants-config-broker referenced by branch-set input
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        id: grants-config-broker-checkout-branch
+        continue-on-error: true
+        with:
+          repository: DEFRA/grants-config-broker
+          ref: ${{ inputs.branch-set }}
+          path: grants-config-broker
+
+      - name: Checkout grants-config-broker main branch if the previous checkout failed (e.g. branch doesn't exist in grants-config-broker repo)
+        if: steps.grants-config-broker-checkout-branch.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          repository: DEFRA/grants-config-broker
+          ref: main
+          path: grants-config-broker
+
+      - name: Checkout grants-config-browser referenced by branch-set input
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        id: grants-config-browser-checkout-branch
+        continue-on-error: true
+        with:
+          repository: DEFRA/grants-config-browser
+          ref: ${{ inputs.branch-set }}
+          path: grants-config-browser
+
+      - name: Checkout grants-config-browser main branch if the previous checkout failed (e.g. branch doesn't exist in grants-config-browser repo)
+        if: steps.grants-config-browser-checkout-branch.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          repository: DEFRA/grants-config-browser
+          ref: main
+          path: grants-config-browser
+
+      - name: Checkout the journey-tests repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          repository: DEFRA/config-management-journey-tests
+          path: config-management-journey-tests
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v7.1.0
+        with:
+          node-version-file: config-management-journey-tests/.nvmrc
+          cache: npm
+          cache-dependency-path: config-management-journey-tests/package-lock.json
+
+      - name: Fix permissions for config management journey test scripts
+        shell: bash
+        run: |
+          chmod -R +x config-management-journey-tests/**/*.sh || true
+
+      - name: Ensure grants-framework network exists
+        shell: bash
+        run: |
+          if ! docker network inspect grants-framework >/dev/null 2>&1; then
+          docker network create \
+              --label com.docker.compose.network=grants-framework \
+              grants-framework
+          fi
+
+      - name: Set ROOT_DIR for compose mounts
+        shell: bash
+        run: echo "ROOT_DIR=${{ github.workspace }}" >> $GITHUB_ENV
+
+      - name: Start the grants config broker and browser platforms
+        working-directory: config-management-journey-tests/bin
+        shell: bash
+        run: |
+          chmod +x platform.sh
+          ./platform.sh config-broker up && ./platform.sh config-browser up
+
+      - name: Wait for platform to stabilise
+        shell: bash
+        run: sleep 15
+
+      - name: List running containers
+        shell: bash
+        run: docker ps -a
+
+      - name: Debug grants config broker logs
+        shell: bash
+        run: docker logs grants-framework-grants-config-broker-1 || true
+      - name: Debug grants config broker health endpoint
+        shell: bash
+        run: docker compose -p grants-framework exec -T grants-config-broker wget -qO- http://grants-config-broker:3001/health
+
+      - name: Debug grants config browser logs
+        shell: bash
+        run: docker logs grants-framework-config-browser-1 || true
+      - name: Debug grants config browser health endpoint
+        shell: bash
+        run: docker compose -p grants-framework exec -T config-browser wget -qO- http://config-browser:3000/health
+
+      - name: Ensure test report directories exist
+        shell: bash
+        run: |
+          mkdir -p config-management-journey-tests/allure-report
+          mkdir -p config-management-journey-tests/playwright-report
+
+      - name: Run journey-tests inside Docker
+        working-directory: config-management-journey-tests
+        shell: bash
+        env:
+          TEST_INPUT: ${{ inputs.test }}
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          FILTER=""
+
+          if [[ -n "$TEST_INPUT" ]]; then
+            FILTER="$TEST_INPUT"
+          fi
+
+          if [[ -n "$TAG_INPUT" ]]; then
+            if [[ -n "$FILTER" ]]; then
+              FILTER="$FILTER|$TAG_INPUT"
+            else
+              FILTER="$TAG_INPUT"
+            fi
+          fi
+
+          echo "Running tests with filter: $FILTER"
+
+          if [[ -z "$FILTER" ]]; then
+            docker compose -p grants-framework -f compose.yml up --build --abort-on-container-exit
+          else
+            docker compose -p grants-framework -f compose.yml run --rm --build journey-tests \
+              sh -c "npm ci && npx playwright test --grep='$FILTER'"
+          fi
+
+      - name: Debug Inspect grants-framework network
+        if: always()
+        shell: bash
+        run: docker network inspect grants-framework
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-results
+          path: config-management-journey-tests/playwright-report/allure-results
+          if-no-files-found: ignore
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: config-management-journey-tests/playwright-report/html
+          if-no-files-found: ignore
+
+      - name: Collect Docker logs
+        if: always()
+        shell: bash
+        run: |
+          echo "Docker container logs" > logs.txt
+          echo "=====================" >> logs.txt
+          docker ps -a >> logs.txt
+
+          for c in $(docker ps -a --format "{{.Names}}"); do
+            echo "=====================" >> logs.txt
+            echo "CONTAINER: $c" >> logs.txt
+            echo "=====================" >> logs.txt
+            docker logs $c >> logs.txt 2>&1 || true
+          done
+
+      - name: Upload docker logs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: docker-logs
+          path: logs.txt
+
+      - name: Publish Test Report with Insights
+        uses: ctrf-io/github-test-reporter@v1.4.0
+        with:
+          fail-rate-report: true
+          flaky-rate-report: true
+          github-report: true
+          insights-report: true
+          pull-request-report: true
+          report-path: config-management-journey-tests/playwright-report/*.json
+          slowest-report: true
+          summary-delta-report: true
+          upload-artifact: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        if: always()
+
+      # Stop platform (config-browser + config-broker)
+      - name: Stop platform
+        if: always()
+        working-directory: config-management-journey-tests/bin
+        shell: bash
+        run: ./platform.sh config-browser down && ./platform.sh config-broker down
+
+      # Slack reporting is covered by CDP notification integration and is setup for DEV, Test and Ext-Test environments

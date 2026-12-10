@@ -1,56 +1,100 @@
 name: Run Journey Tests on GitHub
+description: 'Run journey tests for config management project'
 
 inputs:
-  example-node-backend:
+  test:
+    description: 'Choose Test suite'
+    type: choice
     required: false
-    type: string
-  example-node-frontend:
+    default: ''
+    options:
+      - '@api'
+      - '@ui'
+  tag:
+    description: 'Choose test group'
+    type: choice
     required: false
-    type: string
+    default: ''
+    options:
+      - '@smoke'
+      - '@e2e'
+  slack-webhook-url:
+    required: false
 
 runs:
-  using: "composite"
+  using: 'composite'
   steps:
-    - uses: actions/checkout@v4
+    - name: Checkout the journey-tests repo
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
       with:
-        repository: DEFRA/cdp-node-journey-test-suite-template
+        repository: DEFRA/config-management-journey-tests
+        path: config-management-journey-tests
 
-    - name: Docker Login
-      uses: DEFRA/cdp-build-action/docker-login@main
-
-    - uses: actions/setup-node@v4
+    - name: Setup Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v7.1.0
       with:
-        node-version-file: .nvmrc
+        node-version-file: config-management-journey-tests/.nvmrc
         cache: npm
-    - name: Setup the tests
-      run: npm i
+        cache-dependency-path: config-management-journey-tests/package-lock.json
+
+    - name: Install dependencies
+      working-directory: config-management-journey-tests
+      run: npm ci
       shell: bash
-    - name: Start docker compose
+
+    - name: Install Playwright browsers
+      working-directory: config-management-journey-tests
+      run: npx playwright install --with-deps
+      shell: bash
+
+    - name: Debug environment variables injected by CDP
       shell: bash
       run: |
-          CDP_EXAMPLE_NODE_FRONTEND=${{inputs.example-node-frontend}} \
-          CDP_EXAMPLE_NODE_BACKEND=${{inputs.example-node-backend}} \
-          docker compose up --wait-timeout 300 -d --quiet-pull
-    - name: Run the tests
+        echo "CONFIG_MANAGEMENT_BROKER_URL:  $GRANTS_CONFIG_BROKER_BASE_URL"
+        echo "CONFIG_MANAGEMENT_BROWSER_URL: $GRANTS_CONFIG_BROWSER_BASE_URL"
+
+    - name: Run Config Management Playwright Journey Tests
+      working-directory: config-management-journey-tests
       shell: bash
+      env:
+        ENVIRONMENT: dev # CDP Portal will override this with dev/test/perf-test
+        TEST_FILTER: ${{ inputs.test }}
+        TAG_FILTER: ${{ inputs.tag }}
       run: |
-        npm run test:github
-        npm run report
-    - name: debug
+        FILTER=""
+        if [[ -n "$TEST_FILTER" ]]; then FILTER="$TEST_FILTER"; fi
+         if [[ -n "$TAG_FILTER" ]]; then
+           if [[ -n "$FILTER" ]]; then FILTER="(?=.*$FILTER)(?=.*$TAG_FILTER)"; else FILTER="$TAG_FILTER"; fi
+         fi
+
+        echo "Running tests with filter: $FILTER"
+
+        npx bddgen
+
+        if [[ -z "$FILTER" ]]; then
+          npx playwright test --config=playwright.config.js
+        else
+          npx playwright test --config=playwright.config.js --grep="$FILTER"
+        fi
+
+    - name: Generate Allure report
       if: always()
-      run: |
-        docker compose logs > logs.txt
-        docker ps
+      working-directory: config-management-journey-tests
+      run: npm run report
       shell: bash
-    - name: Upload allure report
+
+    - name: Upload Allure report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: allure-report
-        path: ./allure-report
-    - name: Upload docker compose logs
+        path: config-management-journey-tests/playwright-report/allure-report
+
+    - name: Upload Playwright HTML report
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7.0.2
       with:
-        name: docker-compose-logs
-        path: ./logs.txt
+        name: playwright-report
+        path: config-management-journey-tests/playwright-report/html
+
+    # Slack reporting is covered by CDP notification integration and is setup for DEV, Test and Ext-Test environments
