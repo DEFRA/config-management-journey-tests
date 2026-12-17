@@ -1,0 +1,363 @@
+{
+  "code": "water-management",
+  "metadata": {
+    "description": "Water Management grant round 3 (WMG R3)",
+    "startDate": {
+      "$date": "2100-01-01T00:00:00Z"
+    }
+  },
+  "actions": [],
+  "amendablePositions": [],
+  "entitlementTemplates": [],
+  "phases": [
+    {
+      "code": "PHASE_PRE_AWARD",
+      "name": "Pre-award",
+      "description": "Pre-award phase",
+      "questions": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "businessDetailsUpToDate": {
+            "type": "boolean"
+          },
+          "applicant": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "object"
+              },
+              "customer": {
+                "type": "object"
+              }
+            },
+            "required": ["business", "customer"]
+          },
+          "detailsConfirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "yourLegalStatus": {
+            "type": "string"
+          },
+          "companyNumber": {
+            "type": "string"
+          },
+          "charityNumber": {
+            "type": ["string", "null"]
+          },
+          "sectorsIrrigated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "projectLocated__easting": {
+            "type": "number"
+          },
+          "projectLocated__northing": {
+            "type": "number"
+          },
+          "projectLocatedDescription": {
+            "type": ["string", "null"]
+          },
+          "confirmCorrectLocationSelected": {
+            "type": "boolean"
+          },
+          "locationFound": {
+            "type": "boolean"
+          },
+          "workStartedYet": {
+            "type": "string"
+          },
+          "eligibleOrganisation": {
+            "type": "string"
+          },
+          "organisationType": {
+            "type": "string"
+          },
+          "confirmConsultedWithTenants": {
+            "type": "boolean"
+          },
+          "confirmHaveTenancyAgreement": {
+            "type": "boolean"
+          },
+          "confirmHaveAgreements": {
+            "type": "boolean"
+          },
+          "businessesUsingWater": {
+            "type": "string"
+          },
+          "whereWaterWillComeFrom": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "havePlanningPermission": {
+            "type": "string"
+          },
+          "planningPermissionReferenceNumber": {
+            "type": "string"
+          },
+          "confirmWillGetPlanningPermission": {
+            "type": "boolean"
+          },
+          "haveAbstractionLicence": {
+            "type": "string"
+          },
+          "abstractionLicenceConsentNumber": {
+            "type": "string"
+          },
+          "confirmWillGetAbstractionLicence": {
+            "type": "boolean"
+          },
+          "totalScore": {
+            "type": "number"
+          },
+          "sectorScore": {
+            "type": "number"
+          },
+          "scarcityScore": {
+            "type": "number"
+          },
+          "collaborationScore": {
+            "type": "number"
+          },
+          "planningAbstractionScore": {
+            "type": "number"
+          },
+          "confirmWantToContinueOnScorePage": {
+            "type": "boolean"
+          },
+          "expectedProjectStartDate__month": {
+            "type": "number"
+          },
+          "expectedProjectStartDate__year": {
+            "type": "number"
+          },
+          "itemsPlanningToInstall": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "moreThanOneReservoir": {
+            "type": "boolean"
+          },
+          "whatTypeOfReservoir": {
+            "type": "string"
+          },
+          "howMuchWater": {
+            "type": "number"
+          },
+          "reservoirItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reservoirItemName": {
+                  "type": "string"
+                },
+                "reservoirItemWhatTypeOfReservoir": {
+                  "type": "string"
+                },
+                "reservoirItemHowMuchWater": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "reservoirItemName",
+                "reservoirItemWhatTypeOfReservoir",
+                "reservoirItemHowMuchWater"
+              ]
+            },
+            "minItems": 0
+          },
+          "waterStorageCapacity": {
+            "type": "number"
+          },
+          "waterDistributionLength": {
+            "type": "number"
+          },
+          "reservoirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": ["string", "null"]
+                },
+                "type": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "number"
+                },
+                "reservoirHighCostPerUnit": {
+                  "type": "number"
+                },
+                "reservoirLowCostPerUnit": {
+                  "type": "number"
+                },
+                "cost": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "type",
+                "size",
+                "reservoirHighCostPerUnit",
+                "reservoirLowCostPerUnit",
+                "cost"
+              ]
+            },
+            "minItems": 0
+          },
+          "reservoirCost": {
+            "type": "number"
+          },
+          "distNetworkCostPerUnit": {
+            "type": "number"
+          },
+          "waterDistributionNetworkCost": {
+            "type": "number"
+          },
+          "tanksCostPerUnit": {
+            "type": "number"
+          },
+          "waterTanksCost": {
+            "type": "number"
+          },
+          "totalEstimatedCost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "estimatedMaxGrantBeforeReduction": {
+            "type": "number"
+          },
+          "estimatedMaxGrant": {
+            "type": "number"
+          },
+          "minGrantReached": {
+            "type": "boolean"
+          },
+          "maxGrantReached": {
+            "type": "boolean"
+          },
+          "understandNoGuaranteedSuccessOnEstimatedCostPage": {
+            "type": "boolean"
+          },
+          "guidanceRead": {
+            "type": "boolean"
+          },
+          "applicationConfirmation": {
+            "type": "boolean"
+          },
+          "acceptTermsAndConditionsOnSubmitApplicationPage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "businessDetailsUpToDate",
+          "applicant",
+          "detailsConfirmedAt",
+          "yourLegalStatus",
+          "sectorsIrrigated",
+          "projectLocated__easting",
+          "projectLocated__northing",
+          "confirmCorrectLocationSelected",
+          "locationFound",
+          "workStartedYet",
+          "eligibleOrganisation",
+          "organisationType",
+          "businessesUsingWater",
+          "whereWaterWillComeFrom",
+          "havePlanningPermission",
+          "haveAbstractionLicence",
+          "totalScore",
+          "sectorScore",
+          "scarcityScore",
+          "collaborationScore",
+          "planningAbstractionScore",
+          "confirmWantToContinueOnScorePage",
+          "expectedProjectStartDate__month",
+          "expectedProjectStartDate__year",
+          "itemsPlanningToInstall",
+          "totalEstimatedCost",
+          "estimatedMaxGrantBeforeReduction",
+          "estimatedMaxGrant",
+          "minGrantReached",
+          "maxGrantReached",
+          "understandNoGuaranteedSuccessOnEstimatedCostPage",
+          "guidanceRead",
+          "applicationConfirmation",
+          "acceptTermsAndConditionsOnSubmitApplicationPage"
+        ]
+      },
+      "stages": [
+        {
+          "code": "STAGE_REVIEW_APPLICATION",
+          "name": "Reviewing application",
+          "description": "Application received and being reviewed; ready for sorting and ranking",
+          "statuses": [
+            {
+              "code": "STATUS_APPLICATION_RECEIVED",
+              "validFrom": []
+            },
+            {
+              "code": "STATUS_APPLICATION_WITHDRAWAL_REQUESTED",
+              "validFrom": [
+                {
+                  "code": "STATUS_APPLICATION_RECEIVED",
+                  "processes": ["REQUEST_APPLICATION_WITHDRAWAL"]
+                }
+              ]
+            },
+            {
+              "code": "APPLICATION_WITHDRAWN",
+              "validFrom": [
+                {
+                  "code": "STATUS_APPLICATION_WITHDRAWAL_REQUESTED",
+                  "processes": ["WITHDRAW_AGREEMENT"]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "externalStatusMap": {
+    "phases": [
+      {
+        "code": "PHASE_PRE_AWARD",
+        "stages": [
+          {
+            "code": "STAGE_REVIEW_APPLICATION",
+            "statuses": [
+              {
+                "code": "PHASE_PRE_AWARD:STAGE_REVIEW_APPLICATION:STATUS_APPLICATION_WITHDRAWAL_REQUESTED",
+                "source": "CW",
+                "mappedTo": "PHASE_PRE_AWARD:STAGE_REVIEW_APPLICATION:STATUS_APPLICATION_WITHDRAWAL_REQUESTED"
+              },
+              {
+                "code": "withdrawn",
+                "source": "AS",
+                "mappedTo": "PHASE_PRE_AWARD:STAGE_REVIEW_APPLICATION:APPLICATION_WITHDRAWN"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "pages": {}
+}

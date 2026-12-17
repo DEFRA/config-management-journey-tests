@@ -1,3 +1,6 @@
 export const EndPoints = {
-  Health: '/health'
+  Health: '/health',
+  Api: {
+    ReleaseConfig: '/api/release-config'
+  }
 }

@@ -56,7 +56,10 @@ export class BaseClient {
     url = absoluteUrl
     const response = await this.apiContext.post(url, options)
     expect(response.status()).toEqual(statusCode)
-    if (statusCode === StatusCodes.NO_CONTENT) {
+    if (
+      statusCode === StatusCodes.NO_CONTENT ||
+      statusCode === StatusCodes.ACCEPTED
+    ) {
       return {}
     } else {
       return await response.json()

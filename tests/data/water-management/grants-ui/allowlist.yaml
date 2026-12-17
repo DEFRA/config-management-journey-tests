@@ -1,0 +1,10 @@
+dev:
+  allowAll: true
+test:
+  allowAll: true
+perf-test:
+  allowAll: true
+ext-test:
+  allowAll: true
+prod:
+  allowAll: true
