@@ -9,6 +9,8 @@ services:
       PROFILE: ''
       RUN_ID: 'docker'
       GITHUB_ACTIONS: '${GITHUB_ACTIONS:-false}'
+      AWS_ENDPOINT_URL: http://localstack:4566
+      CONFIG_BUCKET_NAME: configs-bucket
     env_file:
       - ./docker/config/defaults.env
     depends_on: []
