@@ -232,7 +232,7 @@ jobs:
           path: logs.txt
 
       - name: Publish Test Report with Insights
-        uses: ctrf-io/github-test-reporter@v1.5.0
+        uses: ctrf-io/github-test-reporter@v1.6.0
         with:
           fail-rate-report: true
           flaky-rate-report: true
